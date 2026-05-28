@@ -20,4 +20,3 @@ An interactive Power BI dashboard visualizing IPL match data including team perf
 
 ---
 
-## 🗂️ Project Structure
