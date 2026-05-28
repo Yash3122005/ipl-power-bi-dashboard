@@ -1,0 +1,106 @@
+// ============================================================
+// IPL Performance Dashboard — DAX Measures
+// ============================================================
+
+
+// ---- MATCH-LEVEL MEASURES ----
+
+Total Matches = COUNTROWS(matches)
+
+Total Seasons = DISTINCTCOUNT(matches[season])
+
+Total Teams = 
+    DISTINCTCOUNT(matches[team1]) + DISTINCTCOUNT(matches[team2]) - 
+    DISTINCTCOUNT(matches[winner])
+    // Approximate; use UNION for exact count
+
+
+// ---- TEAM PERFORMANCE ----
+
+Matches Won = 
+    CALCULATE(
+        COUNTROWS(matches),
+        matches[winner] = SELECTEDVALUE(matches[winner])
+    )
+
+Win % = 
+DIVIDE(
+    CALCULATE(COUNTROWS(matches), matches[winner] = SELECTEDVALUE(matches[team1])),
+    CALCULATE(COUNTROWS(matches), 
+        matches[team1] = SELECTEDVALUE(matches[team1]) || 
+        matches[team2] = SELECTEDVALUE(matches[team1])
+    ),
+    0
+) * 100
+
+Toss Win Rate = 
+DIVIDE(
+    CALCULATE(COUNTROWS(matches), matches[toss_winner] = matches[winner]),
+    COUNTROWS(matches),
+    0
+) * 100
+
+
+// ---- BATTING MEASURES ----
+
+Total Runs = SUM(deliveries[total_runs])
+
+Batsman Runs = SUM(deliveries[batsman_runs])
+
+Total Boundaries = SUM(deliveries[is_boundary])
+
+Total Sixes = SUM(deliveries[is_six])
+
+Strike Rate = 
+DIVIDE(
+    SUM(deliveries[batsman_runs]),
+    COUNTROWS(deliveries),
+    0
+) * 100
+
+Batting Average = 
+DIVIDE(
+    SUM(deliveries[batsman_runs]),
+    CALCULATE(SUM(deliveries[is_wicket])),
+    0
+)
+
+Economy Rate (Bowling) = 
+DIVIDE(
+    SUM(deliveries[total_runs]),
+    DIVIDE(COUNTROWS(deliveries), 6, 0),
+    0
+)
+
+
+// ---- WICKET MEASURES ----
+
+Total Wickets = 
+CALCULATE(
+    SUM(deliveries[is_wicket]),
+    deliveries[dismissal_kind] <> "run out"  // exclude run outs from bowler's credit
+)
+
+Bowling Average = 
+DIVIDE(
+    SUM(deliveries[total_runs]),
+    CALCULATE(SUM(deliveries[is_wicket])),
+    0
+)
+
+
+// ---- SEASON TREND ----
+
+Runs Per Season = 
+CALCULATE(
+    SUM(deliveries[total_runs]),
+    ALLEXCEPT(matches, matches[season])
+)
+
+Season Rank = 
+RANKX(
+    ALL(matches[season]),
+    CALCULATE(SUM(deliveries[total_runs])),
+    ,
+    DESC
+)
